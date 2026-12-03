@@ -68,6 +68,11 @@ export interface HideAnalyticsDatePickerMessage {
   type: "hide_analytics_date_picker";
 }
 
+export interface StartChatMessage {
+  type: "start_chat";
+  prompt: string;
+}
+
 export interface FormantOnlineMessage {
   type: "formant_online";
 }
@@ -85,4 +90,5 @@ export type AppMessage =
   | SendChannelDataMessage
   | RequestDevicesMessage
   | HideAnalyticsDatePickerMessage
+  | StartChatMessage
   | FormantOnlineMessage;

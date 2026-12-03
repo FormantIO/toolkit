@@ -10,6 +10,7 @@ import { sendChannelData } from "./message-bus/senders/sendChannelData";
 import { setModuleDateTimeRange } from "./message-bus/senders/setModuleDateTimeRange";
 import { setupModuleMenus } from "./message-bus/senders/setupModuleMenus";
 import { showMessage } from "./message-bus/senders/showMessage";
+import { startChat } from "./message-bus/senders/startChat";
 import { EmbeddedAppMessage } from "./message-bus/listeners/EmbeddedAppMessage";
 import { addAccessTokenRefreshListener } from "./message-bus/listeners/addAccessTokenRefreshListener";
 import { addChannelDataListener } from "./message-bus/listeners/addChannelDataListener";
@@ -54,6 +55,7 @@ export class App {
   static setModuleDateTimeRange = setModuleDateTimeRange;
   static setupModuleMenus = setupModuleMenus;
   static showMessage = showMessage;
+  static startChat = startChat;
 
   // listeners
   static addAccessTokenRefreshListener = addAccessTokenRefreshListener;
