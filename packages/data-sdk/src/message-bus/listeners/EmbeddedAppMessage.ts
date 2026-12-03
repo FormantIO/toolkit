@@ -52,6 +52,22 @@ export type PromptResponseMessage = {
   data: unknown;
 };
 
+export type StartChatFailedMessage = {
+  type: "start_chat_failed";
+  reason:
+    | "chat_disabled"
+    | "chat_unlinked"
+    | "chat_unavailable"
+    | "user_cancelled"
+    | "rate_limited"
+    | "invalid_prompt";
+  message: string;
+};
+
+export type StartChatStartedMessage = {
+  type: "start_chat_started";
+};
+
 export type FormantOnlineMessage = {
   type: "formant_online";
   online: boolean;
@@ -66,4 +82,6 @@ export type EmbeddedAppMessage =
   | ChannelDataMessage
   | PromptResponseMessage
   | FormantOnlineMessage
-  | ModuleConfigurationMessage;
+  | ModuleConfigurationMessage
+  | StartChatFailedMessage
+  | StartChatStartedMessage;
