@@ -151,7 +151,7 @@ export interface IStartRealtimeConnectionOptions {
   lockDevice?: boolean;
   /**
    * WebRTC preferences for this connection. Defaults to the device
-   * configuration's `rtcInfo`.
+   * configuration's `rtcInfo`. Unrecognised values are dropped.
    */
   rtcInfo?: RtcInfo;
 }

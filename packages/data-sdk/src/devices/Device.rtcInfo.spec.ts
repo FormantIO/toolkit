@@ -19,7 +19,7 @@ vi.mock("../AppRtcClientPools", () => ({
 import { Device } from "./Device";
 import type { ConfigurationDocument } from "./device.types";
 
-const configuration = (rtcInfo?: ConfigurationDocument["rtcInfo"]) =>
+const configuration = (rtcInfo?: unknown) =>
   ({ tags: {}, urdfFiles: [], rtcInfo } as ConfigurationDocument);
 
 describe("Device.startRealtimeConnection rtcInfo", () => {
@@ -64,7 +64,25 @@ describe("Device.startRealtimeConnection rtcInfo", () => {
     );
   });
 
+  it("connects with no preferences when the configuration has no rtcInfo", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(device, "getConfiguration").mockResolvedValue({
+      tags: {},
+      urdfFiles: [],
+    } as ConfigurationDocument);
+
+    await device.startRealtimeConnection();
+
+    expect(fakeClient.connect).toHaveBeenCalledWith(
+      "peer-1",
+      undefined,
+      undefined
+    );
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it("still connects, with no preferences, when the configuration can't be read", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.spyOn(device, "getConfiguration").mockRejectedValue(
       new Error("Device has no configuration version")
     );
@@ -74,6 +92,73 @@ describe("Device.startRealtimeConnection rtcInfo", () => {
     expect(fakeClient.connect).toHaveBeenCalledWith(
       "peer-1",
       undefined,
+      undefined
+    );
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]?.[1]).toBe("Device has no configuration version");
+  });
+
+  it.each([
+    ["a string", "turn"],
+    ["an array", ["turn"]],
+    ["null", null],
+    [
+      "values of the wrong type",
+      {
+        rtcIceTransportPolicies: "turn",
+        rtcIceServerProtocol: 5349,
+        useAllServers: "true",
+      },
+    ],
+    [
+      "unknown policies and protocol",
+      { rtcIceTransportPolicies: ["relay"], rtcIceServerProtocol: "tls" },
+    ],
+    ["an empty policy list", { rtcIceTransportPolicies: [] }],
+  ])("drops rtcInfo that is %s", async (_, rtcInfo) => {
+    vi.spyOn(device, "getConfiguration").mockResolvedValue(
+      configuration(rtcInfo)
+    );
+
+    await device.startRealtimeConnection();
+
+    expect(fakeClient.connect).toHaveBeenCalledWith(
+      "peer-1",
+      undefined,
+      undefined
+    );
+  });
+
+  it("keeps only the recognised rtcInfo values", async () => {
+    vi.spyOn(device, "getConfiguration").mockResolvedValue(
+      configuration({
+        rtcIceTransportPolicies: ["turn", "relay", 3, "stun"],
+        rtcIceServerProtocol: "tcp",
+        useAllServers: 1,
+        extra: "ignored",
+      })
+    );
+
+    await device.startRealtimeConnection();
+
+    expect(fakeClient.connect).toHaveBeenCalledWith(
+      "peer-1",
+      {
+        rtcIceTransportPolicies: ["turn", "stun"],
+        rtcIceServerProtocol: "tcp",
+      },
+      undefined
+    );
+  });
+
+  it("sanitises rtcInfo passed by the caller too", async () => {
+    await device.startRealtimeConnection({
+      rtcInfo: { useAllServers: false, rtcIceServerProtocol: "tls" as "tcp" },
+    });
+
+    expect(fakeClient.connect).toHaveBeenCalledWith(
+      "peer-1",
+      { useAllServers: false },
       undefined
     );
   });
