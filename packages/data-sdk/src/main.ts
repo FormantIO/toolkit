@@ -33,6 +33,7 @@ export type {
   ICommandTemplate,
   IJointState,
   IStartRealtimeConnectionOptions,
+  RtcInfo,
   RealtimeAudioStream,
   RealtimeDataStream,
   RealtimeListener,

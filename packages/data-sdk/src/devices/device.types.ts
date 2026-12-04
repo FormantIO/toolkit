@@ -7,6 +7,17 @@ import { ITags } from "../model/ITags";
 import { SessionType } from "../model/SessionType";
 import { Uuid } from "../model/Uuid";
 
+/**
+ * WebRTC preferences from a device's configuration: which ICE servers the
+ * browser offers the robot (STUN, TURN, UDP or TCP transports, or all of them).
+ * Mirrors `IRtcInfo` in @formant/core.
+ */
+export interface RtcInfo {
+  rtcIceTransportPolicies?: ("stun" | "turn")[];
+  rtcIceServerProtocol?: "udp" | "tcp";
+  useAllServers?: boolean;
+}
+
 export interface ConfigurationDocument {
   tags: ITags;
   urdfFiles: string[];
@@ -37,6 +48,7 @@ export interface ConfigurationDocument {
   };
   adapters?: IAdapterConfiguration[];
   application?: { configurationMap: { [key: string]: string } };
+  rtcInfo?: RtcInfo;
 }
 export interface ICommandDeliverySettings {
   // command is dropped after it expires (defaults to defaultCommandTtlMs)
@@ -137,4 +149,9 @@ export interface IStartRealtimeConnectionOptions {
   maxConnectRetries?: number;
   /** When true, request a device lock (claim device). */
   lockDevice?: boolean;
+  /**
+   * WebRTC preferences for this connection. Defaults to the device
+   * configuration's `rtcInfo`.
+   */
+  rtcInfo?: RtcInfo;
 }

@@ -32,6 +32,7 @@ import {
   ConfigurationDocument,
   ICommandTemplate,
   IStartRealtimeConnectionOptions,
+  RtcInfo,
   TelemetryStream,
 } from "./device.types";
 export class Device extends BaseDevice {
@@ -186,6 +187,7 @@ export class Device extends BaseDevice {
       deadlineMs = 10_000,
       maxConnectRetries = 3,
       lockDevice,
+      rtcInfo,
     } = typeof options === "number"
       ? ({ sessionType: options } as IStartRealtimeConnectionOptions)
       : options;
@@ -217,7 +219,10 @@ export class Device extends BaseDevice {
       }
 
       // WebRTC requires a signaling phase when forming a new connection.
-      const remoteDevicePeerId = await this.getRemoteDevicePeerId(rtcClient);
+      const [remoteDevicePeerId, connectionRtcInfo] = await Promise.all([
+        this.getRemoteDevicePeerId(rtcClient),
+        rtcInfo ?? this.getRtcInfo(),
+      ]);
       this.assertNotCancelled(cancelled);
 
       let sessionId: string | undefined = undefined;
@@ -228,7 +233,7 @@ export class Device extends BaseDevice {
       for (let i = 0; i < maxConnectRetries; i++) {
         sessionId = await rtcClient.connect(
           remoteDevicePeerId,
-          undefined,
+          connectionRtcInfo,
           connectOptions
         );
         if (sessionId) break;
@@ -288,6 +293,20 @@ export class Device extends BaseDevice {
         this.emit("connection_failed", error);
         throw error;
       });
+  }
+
+  /**
+   * The device configuration's WebRTC preferences, which decide the ICE servers
+   * offered to the robot. Without them the browser keeps one STUN and one TURN
+   * server, preferring UDP, so a site that only allows TURN over TCP or TLS
+   * cannot connect. A configuration that can't be read means no preferences.
+   */
+  private async getRtcInfo(): Promise<RtcInfo | undefined> {
+    try {
+      return (await this.getConfiguration()).rtcInfo;
+    } catch {
+      return undefined;
+    }
   }
 
   private async getRemoteDevicePeerId(rtcClient: RtcClient) {
