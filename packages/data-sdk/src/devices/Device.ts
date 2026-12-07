@@ -32,8 +32,10 @@ import {
   ConfigurationDocument,
   ICommandTemplate,
   IStartRealtimeConnectionOptions,
+  RtcInfo,
   TelemetryStream,
 } from "./device.types";
+import { sanitizeRtcInfo } from "./sanitizeRtcInfo";
 export class Device extends BaseDevice {
   constructor(
     public id: string,
@@ -186,6 +188,7 @@ export class Device extends BaseDevice {
       deadlineMs = 10_000,
       maxConnectRetries = 3,
       lockDevice,
+      rtcInfo,
     } = typeof options === "number"
       ? ({ sessionType: options } as IStartRealtimeConnectionOptions)
       : options;
@@ -217,8 +220,12 @@ export class Device extends BaseDevice {
       }
 
       // WebRTC requires a signaling phase when forming a new connection.
-      const remoteDevicePeerId = await this.getRemoteDevicePeerId(rtcClient);
+      const [remoteDevicePeerId, requestedRtcInfo] = await Promise.all([
+        this.getRemoteDevicePeerId(rtcClient),
+        rtcInfo ?? this.getRtcInfo(),
+      ]);
       this.assertNotCancelled(cancelled);
+      const connectionRtcInfo = sanitizeRtcInfo(requestedRtcInfo);
 
       let sessionId: string | undefined = undefined;
 
@@ -228,7 +235,7 @@ export class Device extends BaseDevice {
       for (let i = 0; i < maxConnectRetries; i++) {
         sessionId = await rtcClient.connect(
           remoteDevicePeerId,
-          undefined,
+          connectionRtcInfo,
           connectOptions
         );
         if (sessionId) break;
@@ -288,6 +295,25 @@ export class Device extends BaseDevice {
         this.emit("connection_failed", error);
         throw error;
       });
+  }
+
+  /**
+   * The device configuration's WebRTC preferences, which decide the ICE servers
+   * offered to the robot. Without them the browser keeps one STUN and one TURN
+   * server, preferring UDP, so a site that only allows TURN over TCP or TLS
+   * cannot connect. A configuration that can't be read means no preferences,
+   * with a warning (message only, never the response body).
+   */
+  private async getRtcInfo(): Promise<RtcInfo | undefined> {
+    try {
+      return (await this.getConfiguration()).rtcInfo;
+    } catch (err: unknown) {
+      console.warn(
+        "Could not read the device configuration's rtcInfo; connecting with the default ICE servers: %s",
+        err instanceof Error ? err.message : "unknown error"
+      );
+      return undefined;
+    }
   }
 
   private async getRemoteDevicePeerId(rtcClient: RtcClient) {
